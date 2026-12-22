@@ -1,0 +1,37 @@
+name: Daily Price Update
+
+on:
+  schedule:
+    # എന്നും ഇന്ത്യൻ സമയം രാവിലെ 9:30-ന് (04:00 UTC) തനിയെ റൺ ചെയ്യും
+    - cron: '0 4 * * *'
+  # നിങ്ങൾക്ക് ആവശ്യമുള്ളപ്പോൾ ബട്ടൺ അമർത്തി നേരിട്ട് റൺ ചെയ്യാനും:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 urllib3
+
+      - name: Run scraper script
+        run: python rubber_scraper.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto update prices" && git push)
