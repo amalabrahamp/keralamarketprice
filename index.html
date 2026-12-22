@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>കേരള ലൈവ് ഡാഷ്‌ബോർഡ് - സ്വർണ്ണം, റബ്ബർ, കറൻസി</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px 15px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            font-size: 24px;
+            margin: 0 0 5px 0;
+            color: #1f2937;
+        }
+        header p {
+            font-size: 13px;
+            color: #6b7280;
+            margin: 0;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 4px solid #d4af37;
+        }
+        .stat-card.rubber { border-left-color: #2e7d32; }
+        .stat-card.currency { border-left-color: #1976d2; }
+        
+        .stat-title {
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #111;
+        }
+        .stat-sub {
+            font-size: 11px;
+            color: #888;
+            margin-top: 4px;
+        }
+        .badge-live {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+        .badge-manual {
+            background: #fff3e0;
+            color: #e65100;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .tool-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .tool-card h2 {
+            font-size: 17px;
+            margin: 0 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+        .input-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #1f2937;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #374151;
+        }
+        .result-box {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 17px;
+            font-weight: bold;
+            color: #111;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>കേരള ലൈവ് യൂട്ടിലിറ്റി ഡാഷ്‌ബോർഡ്</h1>
+        <p id="lastUpdated">നിരക്കുകൾ ലോഡ് ചെയ്യുന്നു...</p>
+    </header>
+
+    <!-- 1. പ്രധാന നിരക്കുകൾ ഒറ്റനോട്ടത്തിൽ -->
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-title"><span>സ്വർണ്ണം (22K - 1g)</span> <span class="badge-manual" id="goldBadge">ലോഡിംഗ്...</span></div>
+            <div class="stat-value" id="dashGold">₹7,500</div>
+            <div class="stat-sub">1 പവൻ (8g): ₹<span id="dashPavan">60,000</span></div>
+        </div>
+
+        <div class="stat-card rubber">
+            <div class="stat-title"><span>റബ്ബർ (RSS-4)</span> <span class="badge-manual" id="rubberBadge">ലോഡിംഗ്...</span></div>
+            <div class="stat-value" id="dashRubber">₹--</div>
+            <div class="stat-sub" id="rubberSub">കിലോയ്ക്ക് (റബ്ബർ ബോർഡ് നിരക്ക്)</div>
+        </div>
+
+        <div class="stat-card currency">
+            <div class="stat-title"><span>1 EUR (യൂറോ)</span> <span class="badge-live" id="statusEUR">ലൈവ്</span></div>
+            <div class="stat-value" id="dashEUR">₹--</div>
+            <div class="stat-sub">ഇന്ത്യൻ രൂപ (INR)</div>
+        </div>
+
+        <div class="stat-card currency">
+            <div class="stat-title"><span>1 USD (ഡോളർ)</span> <span class="badge-live" id="statusUSD">ലൈവ്</span></div>
+            <div class="stat-value" id="dashUSD">₹--</div>
+            <div class="stat-sub">ഇന്ത്യൻ രൂപ (INR)</div>
+        </div>
+
+        <div class="stat-card currency">
+            <div class="stat-title"><span>1 AED (ദിർഹം)</span> <span class="badge-live" id="statusAED">ലൈവ്</span></div>
+            <div class="stat-value" id="dashAED">₹--</div>
+            <div class="stat-sub">ഇന്ത്യൻ രൂപ (INR)</div>
+        </div>
+    </div>
+
+    <!-- 2. കാൽക്കുലേറ്ററുകൾ -->
+    <div class="tools-grid">
+        <!-- സ്വർണ്ണവില കാൽക്കുലേറ്റർ -->
+        <div class="tool-card">
+            <h2>✨ സ്വർണ്ണവില കാൽക്കുലേറ്റർ</h2>
+            <div class="input-group">
+                <label for="goldRate">1 ഗ്രാം സ്വർണ്ണവില (₹)</label>
+                <input type="number" id="goldRate" value="7500" oninput="updateGoldDash()">
+            </div>
+            <div class="input-group">
+                <label for="weight">തൂക്കം (ഗ്രാമിൽ)</label>
+                <input type="number" id="weight" value="8" step="0.01">
+            </div>
+            <div class="input-group">
+                <label for="making">പണിക്കൂലി (%)</label>
+                <input type="number" id="making" value="10" step="0.1">
+            </div>
+            <button onclick="calculateGold()">വില കണക്കാക്കുക</button>
+            <div class="result-box" id="goldResult">
+                <div class="result-row"><span>സ്വർണ്ണത്തിന്റെ വില:</span> <span id="gVal">₹0</span></div>
+                <div class="result-row"><span>പണിക്കൂലി:</span> <span id="mVal">₹0</span></div>
+                <div class="result-row"><span>GST (3%):</span> <span id="gstVal">₹0</span></div>
+                <div class="total-row"><span>ആകെ തുക:</span> <span id="tVal">₹0</span></div>
+            </div>
+        </div>
+
+        <!-- കറൻസി കൺവെർട്ടർ -->
+        <div class="tool-card">
+            <h2>🌍 ലൈവ് കറൻസി കൺവെർട്ടർ</h2>
+            <div class="input-group">
+                <label for="amount">തുക (Amount)</label>
+                <input type="number" id="amount" value="100" oninput="convertCurrency()">
+            </div>
+            <div class="input-group">
+                <label for="fromCurrency">കറൻസി</label>
+                <select id="fromCurrency" onchange="convertCurrency()">
+                    <option value="EUR">EUR - യൂറോ</option>
+                    <option value="USD">USD - യു.എസ്. ഡോളർ</option>
+                    <option value="AED">AED - യു.എ.ഇ. ദിർഹം</option>
+                    <option value="GBP">GBP - ബ്രിട്ടീഷ് പൗണ്ട്</option>
+                    <option value="SAR">SAR - സൗദി റിയാൽ</option>
+                    <option value="QAR">QAR - ഖത്തർ റിയാൽ</option>
+                    <option value="OMR">OMR - ഒമാനി റിയാൽ</option>
+                    <option value="KWD">KWD - കുവൈത്ത് ദിനാർ</option>
+                </select>
+            </div>
+            <button onclick="convertCurrency()">രൂപയിലേക്ക് മാറ്റുക</button>
+            <div class="result-box">
+                <div class="total-row" style="border:none; margin:0; padding:0;">
+                    <span id="convLabel">100 EUR =</span>
+                    <span id="convValue">₹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const currencies = ['EUR', 'USD', 'AED', 'GBP', 'SAR', 'QAR', 'OMR', 'KWD'];
+    let inrPerUnit = {
+        EUR: 98.84, USD: 92.50, AED: 25.18, GBP: 115.0,
+        SAR: 24.6, QAR: 25.4, OMR: 240.0, KWD: 300.0
+    };
+
+    function updateGoldDash() {
+        const rate = parseFloat(document.getElementById('goldRate').value) || 0;
+        document.getElementById('dashGold').innerText = '₹' + rate.toLocaleString('en-IN');
+        document.getElementById('dashPavan').innerText = (rate * 8).toLocaleString('en-IN');
+        calculateGold();
+    }
+
+    function calculateGold() {
+        const rate = parseFloat(document.getElementById('goldRate').value) || 0;
+        const weight = parseFloat(document.getElementById('weight').value) || 0;
+        const makingPercent = parseFloat(document.getElementById('making').value) || 0;
+
+        const goldPrice = rate * weight;
+        const makingCharge = goldPrice * (makingPercent / 100);
+        const gstAmount = (goldPrice + makingCharge) * 0.03;
+        const total = goldPrice + makingCharge + gstAmount;
+
+        document.getElementById('gVal').innerText = '₹' + goldPrice.toLocaleString('en-IN', {maximumFractionDigits: 0});
+        document.getElementById('mVal').innerText = '₹' + makingCharge.toLocaleString('en-IN', {maximumFractionDigits: 0});
+        document.getElementById('gstVal').innerText = '₹' + gstAmount.toLocaleString('en-IN', {maximumFractionDigits: 0});
+        document.getElementById('tVal').innerText = '₹' + Math.round(total).toLocaleString('en-IN');
+    }
+
+    async function fetchLiveRates() {
+        const timeEl = document.getElementById('lastUpdated');
+        try {
+            const response = await fetch('https://open.er-api.com/v6/latest/INR');
+            const data = await response.json();
+            if (data && data.rates) {
+                currencies.forEach(code => {
+                    if (data.rates[code]) {
+                        inrPerUnit[code] = 1 / data.rates[code];
+                    }
+                });
+                const now = new Date().toLocaleTimeString('ml-IN');
+                timeEl.innerText = `കറൻസി നിരക്കുകൾ തത്സമയം അപ്ഡേറ്റ് ചെയ്തു (${now})`;
+            }
+        } catch (error) {
+            timeEl.innerText = 'ഓഫ്‌ലൈൻ മോഡ് (ഏകദേശ കറൻസി നിരക്കുകൾ കാണിക്കുന്നു)';
+            ['statusEUR', 'statusUSD', 'statusAED'].forEach(id => {
+                document.getElementById(id).innerText = 'ഏകദേശം';
+                document.getElementById(id).className = 'badge-manual';
+            });
+        }
+        
+        document.getElementById('dashEUR').innerText = '₹' + inrPerUnit['EUR'].toFixed(2);
+        document.getElementById('dashUSD').innerText = '₹' + inrPerUnit['USD'].toFixed(2);
+        document.getElementById('dashAED').innerText = '₹' + inrPerUnit['AED'].toFixed(2);
+        
+        convertCurrency();
+    }
+
+    function convertCurrency() {
+        const amount = parseFloat(document.getElementById('amount').value) || 0;
+        const code = document.getElementById('fromCurrency').value;
+        const result = amount * (inrPerUnit[code] || 0);
+        document.getElementById('convLabel').innerText = `${amount} ${code} =`;
+        document.getElementById('convValue').innerText = '₹' + result.toLocaleString('en-IN', {maximumFractionDigits: 2});
+    }
+
+    // data.json-ൽ നിന്ന് റബ്ബർ വിലയും സ്വർണ്ണവിലയും ഒരുമിച്ച് വായിക്കുന്നു
+    async function fetchLocalData() {
+        const rubberBadge = document.getElementById('rubberBadge');
+        const rubberSub = document.getElementById('rubberSub');
+        const goldBadge = document.getElementById('goldBadge');
+
+        try {
+            const response = await fetch('data.json');
+            const data = await response.json();
+            
+            // 1. റബ്ബർ വില അപ്ഡേറ്റ് ചെയ്യുന്നു
+            if (data && data.rss4_kg) {
+                document.getElementById('dashRubber').innerText = '₹' + data.rss4_kg.toFixed(2);
+                rubberBadge.innerText = 'ലൈവ്';
+                rubberBadge.className = 'badge-live';
+                if (data.last_updated) {
+                    rubberSub.innerText = `RSS-5: ₹${data.rss5_kg.toFixed(2)} | പുതുക്കിയത്: ${data.last_updated}`;
+                }
+            }
+
+            // 2. സ്വർണ്ണവില കൂടി അപ്ഡേറ്റ് ചെയ്യുന്നു
+            if (data && data.gold_22k_1g > 0) {
+                document.getElementById('dashGold').innerText = '₹' + data.gold_22k_1g.toLocaleString('en-IN');
+                document.getElementById('dashPavan').innerText = (data.gold_22k_1g * 8).toLocaleString('en-IN');
+                document.getElementById('goldRate').value = data.gold_22k_1g;
+                goldBadge.innerText = 'ലൈവ് (ഏകദേശം)';
+                goldBadge.className = 'badge-live';
+                calculateGold();
+            } else {
+                goldBadge.innerText = 'മാനുവൽ';
+                goldBadge.className = 'badge-manual';
+            }
+        } catch (error) {
+            rubberBadge.innerText = 'ഓഫ്‌ലൈൻ';
+            rubberBadge.className = 'badge-manual';
+            goldBadge.innerText = 'മാനുവൽ';
+            goldBadge.className = 'badge-manual';
+            console.log("data.json വായിക്കാൻ സാധിച്ചില്ല:", error);
+        }
+    }
+
+    // പേജ് തുറക്കുമ്പോൾ എല്ലാം പ്രവർത്തിപ്പിക്കുന്നു
+    calculateGold();
+    fetchLiveRates();
+    fetchLocalData();
+</script>
+
+</body>
+</html>
