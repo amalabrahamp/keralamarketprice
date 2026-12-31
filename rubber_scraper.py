@@ -105,6 +105,43 @@ def get_live_data():
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
+        # --- പഴയ വിലകൾ history.json-ൽ സൂക്ഷിക്കുന്നു ---
+    import os
+    history_file = "history.json"
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    if os.path.exists(history_file):
+        with open(history_file, "r", encoding="utf-8") as hf:
+            try:
+                history = json.load(hf)
+            except json.JSONDecodeError:
+                history = []
+    else:
+        history = []
+
+    # ഇന്നത്തെ തീയതി നേരത്തെ ഉണ്ടെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യും, അല്ലെങ്കിൽ പുതിയത് ചേർക്കും
+    new_entry = {
+        "date": today_str,
+        "rss4": data["rss4_kg"],
+        "rss5": data["rss5_kg"],
+        "gold_22k": data["gold_22k_1g"]
+    }
+
+    updated = False
+    for entry in history:
+        if entry["date"] == today_str:
+            entry.update(new_entry)
+            updated = True
+            break
+    if not updated:
+        history.append(new_entry)
+
+    # ഏറ്റവും പുതിയ 365 ദിവസത്തെ ഡാറ്റ മാത്രം സൂക്ഷിക്കുന്നു (1 വർഷം)
+    history = sorted(history, key=lambda x: x["date"])[-365:]
+
+    with open(history_file, "w", encoding="utf-8") as hf:
+        json.dump(history, hf, ensure_ascii=False, indent=4)
+    print("✅ history.json അപ്ഡേറ്റ് ചെയ്തു.")
 
     print("data.json അപ്ഡേറ്റ് ചെയ്തു:", json.dumps(data, indent=4, ensure_ascii=False))
 
