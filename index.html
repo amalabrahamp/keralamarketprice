@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>കേരള ലൈവ് ഡാഷ്‌ബോർഡ് - സ്വർണ്ണം, റബ്ബർ, കറൻസി</title>
+    <!-- Chart.js ലൈബ്രറി -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -84,14 +86,15 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 20px;
+            margin-bottom: 25px;
         }
-        .tool-card {
+        .tool-card, .chart-card {
             background: #fff;
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
-        .tool-card h2 {
+        .tool-card h2, .chart-card h2 {
             font-size: 17px;
             margin: 0 0 15px 0;
             padding-bottom: 10px;
@@ -153,7 +156,53 @@
             padding-top: 8px;
             border-top: 1px dashed #cbd5e1;
         }
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        /* ചാർട്ട് ബട്ടണുകൾ */
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+        .chart-header h2 {
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+        .range-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .range-btn {
+            width: auto;
+            padding: 6px 12px;
+            margin: 0;
+            font-size: 12px;
+            background-color: #e5e7eb;
+            color: #374151;
+            border-radius: 6px;
+        }
+        .range-btn:hover {
+            background-color: #d1d5db;
+        }
+        .range-btn.active {
+            background-color: #1f2937;
+            color: #fff;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .chart-box {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
     </style>
 </head>
 <body>
@@ -168,8 +217,8 @@
     <div class="dashboard-grid">
         <div class="stat-card">
             <div class="stat-title"><span>സ്വർണ്ണം (22K - 1g)</span> <span class="badge-manual" id="goldBadge">ലോഡിംഗ്...</span></div>
-            <div class="stat-value" id="dashGold">₹7,500</div>
-            <div class="stat-sub">1 പവൻ (8g): ₹<span id="dashPavan">60,000</span></div>
+            <div class="stat-value" id="dashGold">₹11,550</div>
+            <div class="stat-sub">1 പവൻ (8g): ₹<span id="dashPavan">92,400</span></div>
         </div>
 
         <div class="stat-card rubber">
@@ -199,12 +248,11 @@
 
     <!-- 2. കാൽക്കുലേറ്ററുകൾ -->
     <div class="tools-grid">
-        <!-- സ്വർണ്ണവില കാൽക്കുലേറ്റർ -->
         <div class="tool-card">
             <h2>✨ സ്വർണ്ണവില കാൽക്കുലേറ്റർ</h2>
             <div class="input-group">
                 <label for="goldRate">1 ഗ്രാം സ്വർണ്ണവില (₹)</label>
-                <input type="number" id="goldRate" value="7500" oninput="updateGoldDash()">
+                <input type="number" id="goldRate" value="11550" oninput="updateGoldDash()">
             </div>
             <div class="input-group">
                 <label for="weight">തൂക്കം (ഗ്രാമിൽ)</label>
@@ -223,7 +271,6 @@
             </div>
         </div>
 
-        <!-- കറൻസി കൺവെർട്ടർ -->
         <div class="tool-card">
             <h2>🌍 ലൈവ് കറൻസി കൺവെർട്ടർ</h2>
             <div class="input-group">
@@ -248,6 +295,32 @@
                 <div class="total-row" style="border:none; margin:0; padding:0;">
                     <span id="convLabel">100 EUR =</span>
                     <span id="convValue">₹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. പഴയകാല വിലകളുടെ ഗ്രാഫ് (Chart.js) -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h2>📈 വില വ്യതിയാന ഗ്രാഫ് (Price Trends)</h2>
+            <div class="range-buttons">
+                <button class="range-btn active" onclick="updateCharts(7, this)">7 ദിവസം</button>
+                <button class="range-btn" onclick="updateCharts(30, this)">1 മാസം</button>
+                <button class="range-btn" onclick="updateCharts(365, this)">1 വർഷം</button>
+            </div>
+        </div>
+        <div class="charts-grid">
+            <div>
+                <h3 style="font-size: 14px; margin: 0 0 8px 0; color: #b45309;">സ്വർണ്ണവില (22K - 1g ₹)</h3>
+                <div class="chart-box">
+                    <canvas id="goldChart"></canvas>
+                </div>
+            </div>
+            <div>
+                <h3 style="font-size: 14px; margin: 0 0 8px 0; color: #15803d;">റബ്ബർ വില (RSS-4 & RSS-5 ₹/kg)</h3>
+                <div class="chart-box">
+                    <canvas id="rubberChart"></canvas>
                 </div>
             </div>
         </div>
@@ -321,7 +394,6 @@
         document.getElementById('convValue').innerText = '₹' + result.toLocaleString('en-IN', {maximumFractionDigits: 2});
     }
 
-    // data.json-ൽ നിന്ന് റബ്ബർ വിലയും സ്വർണ്ണവിലയും ഒരുമിച്ച് വായിക്കുന്നു
     async function fetchLocalData() {
         const rubberBadge = document.getElementById('rubberBadge');
         const rubberSub = document.getElementById('rubberSub');
@@ -331,7 +403,6 @@
             const response = await fetch('data.json');
             const data = await response.json();
             
-            // 1. റബ്ബർ വില അപ്ഡേറ്റ് ചെയ്യുന്നു
             if (data && data.rss4_kg) {
                 document.getElementById('dashRubber').innerText = '₹' + data.rss4_kg.toFixed(2);
                 rubberBadge.innerText = 'ലൈവ്';
@@ -341,12 +412,11 @@
                 }
             }
 
-            // 2. സ്വർണ്ണവില കൂടി അപ്ഡേറ്റ് ചെയ്യുന്നു
             if (data && data.gold_22k_1g > 0) {
                 document.getElementById('dashGold').innerText = '₹' + data.gold_22k_1g.toLocaleString('en-IN');
                 document.getElementById('dashPavan').innerText = (data.gold_22k_1g * 8).toLocaleString('en-IN');
                 document.getElementById('goldRate').value = data.gold_22k_1g;
-                goldBadge.innerText = 'ലൈവ് (ഏകദേശം)';
+                goldBadge.innerText = data.gold_source ? data.gold_source : 'ലൈവ്';
                 goldBadge.className = 'badge-live';
                 calculateGold();
             } else {
@@ -362,10 +432,110 @@
         }
     }
 
-    // പേജ് തുറക്കുമ്പോൾ എല്ലാം പ്രവർത്തിപ്പിക്കുന്നു
+    // --- Chart.js ഗ്രാഫ് ലോജിക് ---
+    let allHistoryData = [];
+    let goldChartInstance = null;
+    let rubberChartInstance = null;
+
+    async function loadHistoryAndRender() {
+        try {
+            const res = await fetch('history.json');
+            allHistoryData = await res.json();
+            renderCharts(7);
+        } catch (e) {
+            console.log("history.json ലോഡ് ചെയ്യാൻ സാധിച്ചില്ല:", e);
+        }
+    }
+
+    function updateCharts(days, btnElement) {
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        if (btnElement) btnElement.classList.add('active');
+        renderCharts(days);
+    }
+
+    function renderCharts(days) {
+        if (!allHistoryData || allHistoryData.length === 0) return;
+
+        const filtered = allHistoryData.slice(-days);
+        const labels = filtered.map(item => {
+            const parts = item.date.split('-');
+            return `${parts[2]}/${parts[1]}`; // DD/MM ഫോർമാറ്റ്
+        });
+        const goldPrices = filtered.map(item => item.gold_22k);
+        const rss4Prices = filtered.map(item => item.rss4);
+        const rss5Prices = filtered.map(item => item.rss5);
+
+        if (goldChartInstance) goldChartInstance.destroy();
+        if (rubberChartInstance) rubberChartInstance.destroy();
+
+        const goldCtx = document.getElementById('goldChart').getContext('2d');
+        goldChartInstance = new Chart(goldCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '22K സ്വർണ്ണം (₹/g)',
+                    data: goldPrices,
+                    borderColor: '#d97706',
+                    backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: false }
+                }
+            }
+        });
+
+        const rubberCtx = document.getElementById('rubberChart').getContext('2d');
+        rubberChartInstance = new Chart(rubberCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'RSS-4 (₹/kg)',
+                        data: rss4Prices,
+                        borderColor: '#16a34a',
+                        backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3
+                    },
+                    {
+                        label: 'RSS-5 (₹/kg)',
+                        data: rss5Prices,
+                        borderColor: '#2563eb',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.3,
+                        pointRadius: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: false }
+                }
+            }
+        });
+    }
+
     calculateGold();
     fetchLiveRates();
     fetchLocalData();
+    loadHistoryAndRender();
 </script>
 
 </body>
