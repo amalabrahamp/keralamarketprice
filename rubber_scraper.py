@@ -9,17 +9,18 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 def get_live_data():
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     }
 
     data = {
-        "rss4_kg": 276.5,
-        "rss5_kg": 271.5,
-        "rss4_quintal": 27650.0,
-        "rss5_quintal": 27150.0,
+        "rss4_kg": 0.0,
+        "rss5_kg": 0.0,
+        "rss4_quintal": 0.0,
+        "rss5_quintal": 0.0,
         "gold_22k_1g": 0,
         "status": "offline_fallback",
         "gold_status": "offline",
+        "gold_source": "",
         "last_updated": datetime.now().strftime("%d-%m-%Y %I:%M %p")
     }
 
@@ -55,29 +56,52 @@ def get_live_data():
                     break
             if found_rss4 or found_rss5:
                 data["status"] = "live"
+                print(f"✅ റബ്ബർ വില ലഭിച്ചു: RSS-4 ₹{data['rss4_kg']}/kg")
     except Exception as e:
         print("റബ്ബർ വില എടുക്കുന്നതിൽ പിശക്:", e)
 
-    # 2. Yahoo Finance (Gold USD) + Exchange Rate API (INR) വഴി 22K സ്വർണ്ണവില എടുക്കുന്നു
+    # 2. ജോസ് ആലുക്കാസ് വെബ്സൈറ്റിൽ നിന്ന് 22K കേരള സ്വർണ്ണവില എടുക്കുന്നു
     try:
-        g_url = "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=1d"
-        g_res = requests.get(g_url, headers=headers, timeout=15)
-
-        fx_url = "https://open.er-api.com/v6/latest/USD"
-        fx_res = requests.get(fx_url, headers=headers, timeout=15)
-
-        if g_res.status_code == 200 and fx_res.status_code == 200:
-            xau_usd = g_res.json()["chart"]["result"][0]["meta"]["regularMarketPrice"]
-            usd_to_inr = fx_res.json()["rates"]["INR"]
-
-            price_24k_1g_inr = (xau_usd * usd_to_inr) / 31.1034768
-            data["gold_22k_1g"] = round(price_24k_1g_inr * (22 / 24))
-            data["gold_status"] = "live"
-            print(f"✅ സ്വർണ്ണവില ലഭിച്ചു: ₹{data['gold_22k_1g']}/g (22K ഏകദേശ നിരക്ക്)")
-        else:
-            print(f"API Status - Gold: {g_res.status_code}, FX: {fx_res.status_code}")
+        j_url = "https://www.josalukkasonline.com/gold-rate-today/kerala"
+        j_res = requests.get(j_url, headers=headers, timeout=15, verify=False)
+        if j_res.status_code == 200:
+            soup = BeautifulSoup(j_res.text, 'html.parser')
+            page_text = soup.get_text(" ", strip=True)
+            
+            # "22K Gold / gram ₹11,550" എന്ന പാറ്റേൺ തിരയുന്നു
+            match = re.search(r'22K\s*Gold\s*/?\s*gram[^\d]*₹?\s*([\d,]+)', page_text, re.IGNORECASE)
+            if not match:
+                match = re.search(r'22K[^\d]{0,30}₹?\s*([\d,]{4,6})', page_text, re.IGNORECASE)
+                
+            if match:
+                price_str = match.group(1).replace(",", "")
+                data["gold_22k_1g"] = int(price_str)
+                data["gold_status"] = "live"
+                data["gold_source"] = "Jos Alukkas"
+                print(f"✅ ജോസ് ആലുക്കാസ് 22K സ്വർണ്ണവില ലഭിച്ചു: ₹{data['gold_22k_1g']}/g")
+            else:
+                print("⚠️ ജോസ് ആലുക്കാസ് പേജിൽ 22K വില കണ്ടെത്താനായില്ല. ഫാൾബാക്ക് ഉപയോഗിക്കുന്നു...")
     except Exception as e:
-        print("സ്വർണ്ണവില എടുക്കുന്നതിൽ പിശക്:", e)
+        print("ജോസ് ആലുക്കാസ് സ്ക്രാപ്പിംഗിൽ പിശക്:", e)
+
+    # 3. ഫാൾബാക്ക്: ജോസ് ആലുക്കാസിൽ നിന്ന് കിട്ടിയില്ലെങ്കിൽ Yahoo Finance + FX ഉപയോഗിക്കുന്നു
+    if data["gold_22k_1g"] == 0:
+        try:
+            g_url = "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=1d"
+            g_res = requests.get(g_url, headers=headers, timeout=15)
+            fx_url = "https://open.er-api.com/v6/latest/USD"
+            fx_res = requests.get(fx_url, headers=headers, timeout=15)
+
+            if g_res.status_code == 200 and fx_res.status_code == 200:
+                xau_usd = g_res.json()["chart"]["result"][0]["meta"]["regularMarketPrice"]
+                usd_to_inr = fx_res.json()["rates"]["INR"]
+                price_24k_1g_inr = (xau_usd * usd_to_inr) / 31.1034768
+                data["gold_22k_1g"] = round(price_24k_1g_inr * (22 / 24))
+                data["gold_status"] = "live"
+                data["gold_source"] = "Yahoo Finance (approx)"
+                print(f"✅ ഫാൾബാക്ക് സ്വർണ്ണവില ലഭിച്ചു: ₹{data['gold_22k_1g']}/g")
+        except Exception as e:
+            print("ഫാൾബാക്ക് സ്വർണ്ണവില എടുക്കുന്നതിൽ പിശക്:", e)
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
