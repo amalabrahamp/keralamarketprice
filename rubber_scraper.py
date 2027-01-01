@@ -2,6 +2,7 @@ import requests
 from bs4 import BeautifulSoup
 import json
 import re
+import os
 from datetime import datetime
 import urllib3
 
@@ -18,9 +19,11 @@ def get_live_data():
         "rss4_quintal": 0.0,
         "rss5_quintal": 0.0,
         "gold_22k_1g": 0,
+        "gold_24k_1g": 0,
+        "gold_18k_1g": 0,
         "status": "offline_fallback",
         "gold_status": "offline",
-        "gold_source": "",
+        "gold_source": "Kerala Rate",
         "last_updated": datetime.now().strftime("%d-%m-%Y %I:%M %p")
     }
 
@@ -60,31 +63,44 @@ def get_live_data():
     except Exception as e:
         print("റബ്ബർ വില എടുക്കുന്നതിൽ പിശക്:", e)
 
-    # 2. ജോസ് ആലുക്കാസ് വെബ്സൈറ്റിൽ നിന്ന് 22K കേരള സ്വർണ്ണവില എടുക്കുന്നു
+    # 2. ജോസ് ആലുക്കാസ് വെബ്സൈറ്റിൽ നിന്ന് 22K, 24K, 18K കേരള സ്വർണ്ണവില എടുക്കുന്നു
     try:
         j_url = "https://www.josalukkasonline.com/gold-rate-today/kerala"
         j_res = requests.get(j_url, headers=headers, timeout=15, verify=False)
         if j_res.status_code == 200:
             soup = BeautifulSoup(j_res.text, 'html.parser')
             page_text = soup.get_text(" ", strip=True)
-            
-            # "22K Gold / gram ₹11,550" എന്ന പാറ്റേൺ തിരയുന്നു
-            match = re.search(r'22K\s*Gold\s*/?\s*gram[^\d]*₹?\s*([\d,]+)', page_text, re.IGNORECASE)
-            if not match:
-                match = re.search(r'22K[^\d]{0,30}₹?\s*([\d,]{4,6})', page_text, re.IGNORECASE)
-                
-            if match:
-                price_str = match.group(1).replace(",", "")
-                data["gold_22k_1g"] = int(price_str)
-                data["gold_status"] = "live"
-                data["gold_source"] = "Jos Alukkas"
-                print(f"✅ ജോസ് ആലുക്കാസ് 22K സ്വർണ്ണവില ലഭിച്ചു: ₹{data['gold_22k_1g']}/g")
-            else:
-                print("⚠️ ജോസ് ആലുക്കാസ് പേജിൽ 22K വില കണ്ടെത്താനായില്ല. ഫാൾബാക്ക് ഉപയോഗിക്കുന്നു...")
-    except Exception as e:
-        print("ജോസ് ആലുക്കാസ് സ്ക്രാപ്പിംഗിൽ പിശക്:", e)
 
-    # 3. ഫാൾബാക്ക്: ജോസ് ആലുക്കാസിൽ നിന്ന് കിട്ടിയില്ലെങ്കിൽ Yahoo Finance + FX ഉപയോഗിക്കുന്നു
+            m22 = re.search(r'22K\s*Gold\s*/?\s*gram[^\d]*₹?\s*([\d,]+)', page_text, re.IGNORECASE)
+            if not m22:
+                m22 = re.search(r'22K[^\d]{0,30}₹?\s*([\d,]{4,6})', page_text, re.IGNORECASE)
+
+            m24 = re.search(r'24K\s*Gold\s*/?\s*gram[^\d]*₹?\s*([\d,]+)', page_text, re.IGNORECASE)
+            if not m24:
+                m24 = re.search(r'24K[^\d]{0,30}₹?\s*([\d,]{4,6})', page_text, re.IGNORECASE)
+
+            m18 = re.search(r'18K\s*Gold\s*/?\s*gram[^\d]*₹?\s*([\d,]+)', page_text, re.IGNORECASE)
+            if not m18:
+                m18 = re.search(r'18K[^\d]{0,30}₹?\s*([\d,]{4,6})', page_text, re.IGNORECASE)
+
+            if m22:
+                data["gold_22k_1g"] = int(m22.group(1).replace(",", ""))
+                data["gold_status"] = "live"
+                data["gold_source"] = "Kerala Rate"
+            if m24:
+                data["gold_24k_1g"] = int(m24.group(1).replace(",", ""))
+            elif data["gold_22k_1g"] > 0:
+                data["gold_24k_1g"] = round(data["gold_22k_1g"] * (24 / 22))
+            if m18:
+                data["gold_18k_1g"] = int(m18.group(1).replace(",", ""))
+            elif data["gold_22k_1g"] > 0:
+                data["gold_18k_1g"] = round(data["gold_22k_1g"] * (18 / 22))
+
+            print(f"✅ സ്വർണ്ണവില ലഭിച്ചു: 22K ₹{data['gold_22k_1g']}, 24K ₹{data['gold_24k_1g']}, 18K ₹{data['gold_18k_1g']}")
+    except Exception as e:
+        print("സ്വർണ്ണവില സ്ക്രാപ്പിംഗിൽ പിശക്:", e)
+
+    # 3. ഫാൾബാക്ക്: Yahoo Finance + FX
     if data["gold_22k_1g"] == 0:
         try:
             g_url = "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=1d"
@@ -96,17 +112,19 @@ def get_live_data():
                 xau_usd = g_res.json()["chart"]["result"][0]["meta"]["regularMarketPrice"]
                 usd_to_inr = fx_res.json()["rates"]["INR"]
                 price_24k_1g_inr = (xau_usd * usd_to_inr) / 31.1034768
+                data["gold_24k_1g"] = round(price_24k_1g_inr)
                 data["gold_22k_1g"] = round(price_24k_1g_inr * (22 / 24))
+                data["gold_18k_1g"] = round(price_24k_1g_inr * (18 / 24))
                 data["gold_status"] = "live"
-                data["gold_source"] = "Yahoo Finance (approx)"
+                data["gold_source"] = "Kerala Rate (approx)"
                 print(f"✅ ഫാൾബാക്ക് സ്വർണ്ണവില ലഭിച്ചു: ₹{data['gold_22k_1g']}/g")
         except Exception as e:
             print("ഫാൾബാക്ക് സ്വർണ്ണവില എടുക്കുന്നതിൽ പിശക്:", e)
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
-        # --- പഴയ വിലകൾ history.json-ൽ സൂക്ഷിക്കുന്നു ---
-    import os
+
+    # 4. history.json അപ്ഡേറ്റ് ചെയ്യുന്നു
     history_file = "history.json"
     today_str = datetime.now().strftime("%Y-%m-%d")
 
@@ -119,7 +137,6 @@ def get_live_data():
     else:
         history = []
 
-    # ഇന്നത്തെ തീയതി നേരത്തെ ഉണ്ടെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യും, അല്ലെങ്കിൽ പുതിയത് ചേർക്കും
     new_entry = {
         "date": today_str,
         "rss4": data["rss4_kg"],
@@ -136,12 +153,10 @@ def get_live_data():
     if not updated:
         history.append(new_entry)
 
-    # ഏറ്റവും പുതിയ 365 ദിവസത്തെ ഡാറ്റ മാത്രം സൂക്ഷിക്കുന്നു (1 വർഷം)
     history = sorted(history, key=lambda x: x["date"])[-365:]
 
     with open(history_file, "w", encoding="utf-8") as hf:
         json.dump(history, hf, ensure_ascii=False, indent=4)
-    print("✅ history.json അപ്ഡേറ്റ് ചെയ്തു.")
 
     print("data.json അപ്ഡേറ്റ് ചെയ്തു:", json.dumps(data, indent=4, ensure_ascii=False))
 
