@@ -4,6 +4,7 @@
   "description": "കേരളത്തിലെ സ്വർണ്ണം, റബ്ബർ, കറൻസി നിരക്കുകൾ",
   "start_url": "./index.html",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f0f2f5",
   "theme_color": "#1f2937",
   "icons": [
