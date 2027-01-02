@@ -1,13 +1,13 @@
 {
     "rss4_kg": 290.0,
-    "rss5_kg": 285.0,
+    "rss5_kg": 286.0,
     "rss4_quintal": 29000.0,
-    "rss5_quintal": 28500.0,
-    "gold_22k_1g": 11550,
-    "gold_24k_1g": 12605,
-    "gold_18k_1g": 9450,
+    "rss5_quintal": 28600.0,
+    "gold_22k_1g": 11590,
+    "gold_24k_1g": 12648,
+    "gold_18k_1g": 9487,
     "status": "live",
     "gold_status": "live",
     "gold_source": "Kerala Rate",
-    "last_updated": "01-01-2027 11:56 AM"
+    "last_updated": "02-01-2027 10:57 AM"
 }
